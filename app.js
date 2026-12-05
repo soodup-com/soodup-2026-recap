@@ -11,16 +11,9 @@
   const chapterLabelEl = document.getElementById('nav-chapter-label');
   const prevBtn = document.getElementById('prev-slide-btn');
   const nextBtn = document.getElementById('next-slide-btn');
-  const autoplayBtn = document.getElementById('autoplay-btn');
-  const autoplayIcon = document.getElementById('autoplay-icon');
-  const autoplayText = document.getElementById('autoplay-text');
 
   const state = {
     currentSlide: 0,
-    autoPlay: false,
-    autoStartTs: 0,
-    autoDuration: 5600,
-    rafId: 0,
     profitCohort: 'all',
     persona: {
       symbol: 'gold',
@@ -139,14 +132,11 @@
     if (prevBtn) prevBtn.disabled = index === 0;
     if (nextBtn) nextBtn.disabled = index === slides.length - 1;
 
-    updateStoryBars(state.autoPlay ? 0.02 : 1);
+    updateStoryBars(1);
 
     if (changed) {
       animateSlideCounters(activeSlide);
       if (index === 2) renderProfitCohort();
-      if (state.autoPlay) {
-        state.autoStartTs = performance.now();
-      }
     }
   }
 
@@ -194,91 +184,21 @@
 
   slides.forEach(sl => observer.observe(sl));
 
-  // Auto-Play Story Engine
-  function stopAutoPlay() {
-    if (!state.autoPlay) return;
-    state.autoPlay = false;
-    if (state.rafId) cancelAnimationFrame(state.rafId);
-    state.rafId = 0;
-    if (autoplayBtn) {
-      autoplayBtn.classList.remove('is-playing');
-      autoplayBtn.setAttribute('aria-pressed', 'false');
-    }
-    if (autoplayIcon) autoplayIcon.textContent = '▶';
-    if (autoplayText) autoplayText.textContent = 'پخش استوری';
-    updateStoryBars(1);
-  }
-
-  function tickAutoPlay(now) {
-    if (!state.autoPlay) return;
-    const elapsed = now - state.autoStartTs;
-    const prog = Math.min(1, elapsed / state.autoDuration);
-    updateStoryBars(prog);
-    if (prog >= 1) {
-      if (state.currentSlide < slides.length - 1) {
-        state.autoStartTs = now;
-        goToSlide(state.currentSlide + 1);
-      } else {
-        stopAutoPlay();
-        return;
-      }
-    }
-    state.rafId = requestAnimationFrame(tickAutoPlay);
-  }
-
-  function startAutoPlay() {
-    if (state.currentSlide === slides.length - 1) {
-      goToSlide(0);
-    }
-    state.autoPlay = true;
-    state.autoStartTs = performance.now();
-    if (autoplayBtn) {
-      autoplayBtn.classList.add('is-playing');
-      autoplayBtn.setAttribute('aria-pressed', 'true');
-    }
-    if (autoplayIcon) autoplayIcon.textContent = '❚❚';
-    if (autoplayText) autoplayText.textContent = 'توقف استوری';
-    if (state.rafId) cancelAnimationFrame(state.rafId);
-    state.rafId = requestAnimationFrame(tickAutoPlay);
-  }
-
-  if (autoplayBtn) {
-    autoplayBtn.addEventListener('click', () => {
-      if (state.autoPlay) stopAutoPlay();
-      else startAutoPlay();
-    });
-  }
-
-  // Pause auto-play on manual user scroll gestures
-  ['wheel', 'touchstart'].forEach(evt => {
-    scroller.addEventListener(evt, () => {
-      if (state.autoPlay) stopAutoPlay();
-    }, { passive: true });
-  });
-
   // Navigation controls
   document.querySelectorAll('[data-goto]').forEach(btn => {
     btn.addEventListener('click', () => {
-      stopAutoPlay();
       goToSlide(Number(btn.dataset.goto || 0));
     });
   });
 
-  const startBtn = document.getElementById('start-recap-btn');
-  if (startBtn) {
-    startBtn.addEventListener('click', () => goToSlide(1));
-  }
-
   if (prevBtn) {
     prevBtn.addEventListener('click', () => {
-      stopAutoPlay();
       goToSlide(state.currentSlide - 1);
     });
   }
 
   if (nextBtn) {
     nextBtn.addEventListener('click', () => {
-      stopAutoPlay();
       goToSlide(state.currentSlide + 1);
     });
   }
@@ -291,11 +211,9 @@
     }
     if (e.key === 'ArrowDown' || e.key === 'PageDown') {
       e.preventDefault();
-      stopAutoPlay();
       goToSlide(state.currentSlide + 1);
     } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
       e.preventDefault();
-      stopAutoPlay();
       goToSlide(state.currentSlide - 1);
     }
   });
@@ -307,7 +225,6 @@
 
   if (openMethodBtn && methodModal) {
     openMethodBtn.addEventListener('click', () => {
-      stopAutoPlay();
       methodModal.classList.add('is-open');
     });
   }
@@ -453,10 +370,10 @@
 
   if (copyBtn) {
     copyBtn.addEventListener('click', () => {
-      const summary = '📊 ریکپ فارکس ۲۰۲۶ سودآپ:\n' + renderPersona() + '\nسودآپ، خانه امن تریدرهای فارکس | soodup.com';
+      const summary = '📊 کارنامهٔ فارکس ۲۰۲۶ سودآپ:\n' + renderPersona() + '\nسودآپ، خانه امن تریدرهای فارکس | soodup.com';
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(summary).then(() => {
-          showToast('کارت ریکپ ۲۰۲۶ شما کپی شد!');
+          showToast('کارنامهٔ ۲۰۲۶ شما کپی شد!');
         }).catch(() => fallbackCopy(summary));
       } else {
         fallbackCopy(summary);
@@ -473,7 +390,7 @@
     ta.select();
     try {
       document.execCommand('copy');
-      showToast('کارت ریکپ ۲۰۲۶ شما کپی شد!');
+      showToast('کارنامهٔ ۲۰۲۶ شما کپی شد!');
     } catch (err) {
       showToast('امکان کپی خودکار نبود.');
     }
